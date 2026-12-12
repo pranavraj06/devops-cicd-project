@@ -1,22 +1,33 @@
+
 pipeline {
     agent any
 
     stages {
-        stage('Build') {
+
+        stage('Checkout') {
             steps {
-                echo 'Building DevOpsPro Application'
+                echo 'Checking out source code'
+                checkout scm
             }
         }
 
-        stage('Test') {
+        stage('Build Docker Image') {
             steps {
-                echo 'Testing DevOpsPro Application'
+                echo 'Building Docker Image'
+                sh 'docker build -t devopspro:latest .'
+            }
+        }
+
+        stage('Test Docker Image') {
+            steps {
+                echo 'Testing Docker Image'
+                sh 'docker image inspect devopspro:latest'
             }
         }
 
         stage('Deploy') {
             steps {
-                echo 'Deploying DevOpsPro Application'
+                echo 'Deploying Application'
             }
         }
     }
