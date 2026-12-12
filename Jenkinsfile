@@ -24,6 +24,23 @@ pipeline {
             }
         }
 
+        stage('Package Application') {
+            steps {
+                echo 'Creating application ZIP artifact'
+                sh 'zip -j devopspro-artifact.zip index.html style.css'
+            }
+        }
+
+        stage('Upload Artifact to S3') {
+            steps {
+                echo 'Uploading artifact to AWS S3'
+                sh '''
+                    aws s3 cp devopspro-artifact.zip \
+                    s3://pranav-devopspro-artifacts-2026/artifacts/devopspro-artifact.zip
+                '''
+            }
+        }
+
         stage('Deploy') {
             steps {
                 echo 'Deploying Application'
@@ -41,4 +58,3 @@ pipeline {
         }
     }
 }
-
