@@ -59,7 +59,8 @@ pipeline {
 
                 sh '''
                     aws s3 cp devopspro-artifact.zip \
-                    s3://pranav-devopspro-artifacts-2026/artifacts/devopspro-artifact.zip
+                    s3://pranav-devopspro-artifacts-2026/artifacts/devopspro-artifact.zip \
+                    --region us-east-1
                 '''
             }
         }
@@ -93,16 +94,28 @@ pipeline {
             }
         }
     }
-}
+
     post {
         failure {
             echo 'Pipeline failed! Sending alert metric to CloudWatch.'
 
-            sh '''
-                aws cloudwatch put-metric-data \
-                    --namespace "DevOpsPro/Pipeline" \
-                    --metric-data '[{"MetricName":"PipelineFailure","Value":1,"Unit":"Count"}]' \
-                    --region us-east-1
-            '''
+            script {
+                def metricStatus = sh(
+                    returnStatus: true,
+                    script: '''
+                        aws cloudwatch put-metric-data \
+                            --namespace "DevOpsPro/Pipeline" \
+                            --metric-data '[{"MetricName":"PipelineFailure","Value":1,"Unit":"Count"}]' \
+                            --region us-east-1
+                    '''
+                )
+
+                if (metricStatus == 0) {
+                    echo 'CloudWatch failure metric published successfully.'
+                } else {
+                    echo "WARNING: CloudWatch metric publishing failed. Exit code: ${metricStatus}"
+                }
+            }
         }
     }
+}
