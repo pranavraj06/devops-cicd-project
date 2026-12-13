@@ -3,6 +3,7 @@ pipeline {
     agent any
 
     stages {
+
         stage('Checkout') {
             steps {
                 echo 'Checking out source code'
@@ -19,21 +20,43 @@ pipeline {
 
         stage('Test Docker Image') {
             steps {
-                echo 'Testing Docker Image'
+                echo 'Inspecting Docker Image'
                 sh 'docker image inspect devopspro:latest'
+            }
+        }
+
+        stage('Automated Application Test') {
+            steps {
+                echo 'Testing application HTTP response'
+
+                sh '''
+                    docker rm -f devopspro-app-test || true
+
+                    docker run -d \
+                        --name devopspro-app-test \
+                        -p 127.0.0.1:18080:80 \
+                        devopspro:latest
+
+                    sleep 3
+
+                    curl -f http://127.0.0.1:18080/
+
+                    docker rm -f devopspro-app-test
+                '''
             }
         }
 
         stage('Package Application') {
             steps {
                 echo 'Creating application ZIP artifact'
-                sh 'zip -j devopspro-artifact.zip index.html style.css'
+                sh 'zip -j -FS devopspro-artifact.zip index.html style.css'
             }
         }
 
         stage('Upload Artifact to S3') {
             steps {
                 echo 'Uploading artifact to AWS S3'
+
                 sh '''
                     aws s3 cp devopspro-artifact.zip \
                     s3://pranav-devopspro-artifacts-2026/artifacts/devopspro-artifact.zip
@@ -43,16 +66,29 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                echo 'Deploying Application'
+                echo 'Deploying application backend containers'
 
                 sh '''
-                    docker rm -f devopspro-web || true
+                    docker rm -f devopspro-backend devopspro-backend-2 || true
 
                     docker run -d \
-                        --name devopspro-web \
-                        -p 80:80 \
+                        --name devopspro-backend \
+                        --network devopspro-network \
                         --restart unless-stopped \
                         devopspro:latest
+
+                    docker run -d \
+                        --name devopspro-backend-2 \
+                        --network devopspro-network \
+                        --restart unless-stopped \
+                        devopspro:latest
+
+                    sleep 3
+
+                    docker exec devopspro-proxy nginx -t
+                    docker exec devopspro-proxy nginx -s reload
+
+                    curl -f http://localhost/
                 '''
             }
         }
