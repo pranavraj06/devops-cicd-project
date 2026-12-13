@@ -49,7 +49,10 @@ pipeline {
         stage('Package Application') {
             steps {
                 echo 'Creating application ZIP artifact'
-                sh 'zip -j -FS devopspro-artifact.zip index.html style.css'
+
+                sh '''
+                    zip -j -FS devopspro-artifact.zip index.html style.css
+                '''
             }
         }
 
@@ -70,7 +73,7 @@ pipeline {
                 echo 'Deploying application backend containers'
 
                 sh '''
-                    docker rm -f devopspro-backend devopspro-backend-2 || true
+                    docker rm -f devopspro-backend devopspro-backend-2
 
                     docker run -d \
                         --name devopspro-backend \
@@ -87,18 +90,11 @@ pipeline {
                     sleep 3
 
                     docker exec devopspro-proxy nginx -t
+
                     docker exec devopspro-proxy nginx -s reload
 
                     curl -f http://localhost/
                 '''
-            }
-        }
-
-        // TEMPORARY TEST STAGE
-        stage('Failure Monitoring Test') {
-            steps {
-                echo 'Testing Jenkins failure monitoring'
-                error 'Intentional failure test'
             }
         }
     }
