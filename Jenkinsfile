@@ -65,7 +65,12 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy') stage('Failure Monitoring Test') {
+    steps {
+        echo 'Testing Jenkins failure monitoring'
+        error 'Intentional failure test'
+    }
+} {
             steps {
                 echo 'Deploying application backend containers'
 
