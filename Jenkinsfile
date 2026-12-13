@@ -65,12 +65,7 @@ pipeline {
             }
         }
 
-        stage('Deploy') stage('Failure Monitoring Test') {
-    steps {
-        echo 'Testing Jenkins failure monitoring'
-        error 'Intentional failure test'
-    }
-} {
+        stage('Deploy') {
             steps {
                 echo 'Deploying application backend containers'
 
@@ -96,6 +91,14 @@ pipeline {
 
                     curl -f http://localhost/
                 '''
+            }
+        }
+
+        // TEMPORARY TEST STAGE
+        stage('Failure Monitoring Test') {
+            steps {
+                echo 'Testing Jenkins failure monitoring'
+                error 'Intentional failure test'
             }
         }
     }
