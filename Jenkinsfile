@@ -94,3 +94,15 @@ pipeline {
         }
     }
 }
+    post {
+        failure {
+            echo 'Pipeline failed! Sending alert metric to CloudWatch.'
+
+            sh '''
+                aws cloudwatch put-metric-data \
+                    --namespace "DevOpsPro/Pipeline" \
+                    --metric-data '[{"MetricName":"PipelineFailure","Value":1,"Unit":"Count"}]' \
+                    --region us-east-1
+            '''
+        }
+    }
